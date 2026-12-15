@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Bebas+Neue&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --red: #FF1E1E;
+  --red-dark: #C80F0F;
+  --ink: #0A0A0F;
+  --paper: #FFFFFF;
+  --cream: #FFF4F4;
+  --muted: #5A5A66;
+  --line: #EDEDF1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Archivo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  overflow-x: clip;
+}
+.font-display { font-family: 'Bebas Neue', 'Archivo', sans-serif; letter-spacing: .02em; }
+.hero-title { font-family: 'Bebas Neue', 'Archivo', sans-serif; line-height: .88; letter-spacing: .01em; }
+.chip-active { background: var(--ink); color: #fff; border-color: var(--ink); }
+input, select, button { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
