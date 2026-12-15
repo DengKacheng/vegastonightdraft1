@@ -13,7 +13,7 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import heroUrl from "container:///mnt/data/src/assets/ff55d2752b9ad88f-image_20261214_221507.webp";
+import heroUrl from "./assets/ff55d2752b9ad88f-image_20261214_221507.webp";
 
 type EventItem = {
   id: string;
