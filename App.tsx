@@ -208,8 +208,7 @@ export default function App() {
     <div data-safe-area-inset-root style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)" }} className="min-h-screen bg-[var(--paper)] text-[var(--ink)] overflow-x-clip">
       {/* HERO */}
       <header className="relative overflow-hidden bg-[var(--red)] text-white">
-        <img src={heroUrl} alt="Nighttime Las Vegas Strip skyline with the Welcome to Fabulous Las Vegas Nevada sign" className="absolute inset-0 h-full w-full object-cover object-[70%_center] sm:object-center" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/85 sm:bg-gradient-to-r sm:from-black/78 sm:via-black/38 sm:to-black/10" aria-hidden="true" />
+<img src={heroUrl} alt="Nighttime Las Vegas Strip skyline with the Welcome to Fabulous Las Vegas Nevada sign" className="absolute inset-0 h-full w-full object-cover object-[85%_center] sm:object-[75%_center]" />        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/85 sm:bg-gradient-to-r sm:from-black/78 sm:via-black/38 sm:to-black/10" aria-hidden="true" />
         <nav className="relative z-20 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-6 lg:px-8" aria-label="Main">
           <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-left text- font-black tracking-tight">
             Tonight<span className="text-[var(--red)]">Vegas</span>
