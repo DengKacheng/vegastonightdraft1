@@ -16,9 +16,9 @@ type DbEvent = {
   is_weekend: boolean | null; is_evening: boolean | null;
 };
 
-const BUBBLES = ["Free Food","Free Entry","Tonight","This Weekend","Evening","UNLV"];
+const BUBBLES = ["Free Food","Free Entry","Tonight","This Weekend","Evening","Drop-In"];
 const MORE_GROUPS = [
-  ["event_type","Event Type"],["sub_market","Area"],["audience_type","Audience"],
+  ["event_type","Event Type"],["sub_market","Location"],["audience_type","Who It's For"],
   ["food_type","Food Type"],["registration_requirement","Registration"],
 ] as const;
 type MoreKey = typeof MORE_GROUPS[number][0];
@@ -38,6 +38,7 @@ function fmtShort(iso:string|null){
   return new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",hour:"numeric"}).format(new Date(iso)).replace(" ","").toLowerCase();
 }
 function isFree(e:DbEvent){ return /free|^\$?0(\.00)?$/i.test((e.cost??"").trim()); }
+function isDropIn(e:DbEvent){ return /drop.?in|no rsvp|no registration|walk.?in|open to all/i.test(e.registration_requirement??""); }
 
 export default function App(){
   const [query,setQuery]=useState("");
@@ -72,7 +73,7 @@ export default function App(){
         if(b==="Free Entry"&&!isFree(e)) return false;
         if(b==="This Weekend"&&!e.is_weekend) return false;
         if(b==="Evening"&&!e.is_evening) return false;
-        if(b==="UNLV"&&!/unlv|student/i.test(`${e.sub_market??""} ${e.audience_type??""} ${e.venue_name??""}`)) return false;
+        if(b==="Drop-In"&&!isDropIn(e)) return false;
         if(b==="Tonight"&&(!e.start_time||vegasKey(e.start_time)!==todayKey)) return false;
       }
       for(const [key] of MORE_GROUPS){
@@ -95,7 +96,7 @@ export default function App(){
   const stats={
     total:tonightEvents.length,
     free:tonightEvents.filter(isFree).length,
-    unlv:tonightEvents.filter(e=>/unlv|student/i.test(`${e.sub_market??""} ${e.venue_name??""}`)).length,
+    freeFood:tonightEvents.filter(e=>e.has_free_food).length,
   };
   const trending=tonightEvents.slice(0,4);
 
@@ -128,7 +129,7 @@ export default function App(){
   return (
     <div className="min-h-screen overflow-x-clip bg-[var(--paper)] text-[var(--ink)]">
       <header className="relative overflow-hidden bg-[var(--red)] text-white">
-        <img src={heroUrl} alt="Nighttime Las Vegas Strip skyline with the Welcome to Fabulous Las Vegas Nevada sign" className="absolute inset-0 h-full w-full object-cover object-[85%_center] sm:object-[75%_center]" />
+        <img src={heroUrl} alt="Nighttime Las Vegas skyline" className="absolute inset-0 h-full w-full object-cover object-[85%_center] sm:object-[75%_center]" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/85 sm:bg-gradient-to-r sm:from-black/78 sm:via-black/38 sm:to-black/10" aria-hidden="true" />
         <nav className="relative z-20 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-6 lg:px-8" aria-label="Main">
           <button onClick={()=>window.scrollTo({top:0,behavior:"smooth"})} className="text-left text-[22px] font-black tracking-tight">Tonight<span className="text-[var(--red)]">Vegas</span></button>
@@ -143,9 +144,9 @@ export default function App(){
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pt-14 lg:px-8 lg:pb-10">
           <div className="max-w-[620px]">
-            <p className="mb-4 inline-flex rounded-full bg-[var(--red)] px-3 py-1 text-xs font-extrabold uppercase tracking-widest">Las Vegas · Tonight</p>
-            <h1 className="hero-title text-[clamp(3.2rem,9vw,6.8rem)]">What&apos;s happening in Vegas tonight?</h1>
-            <p className="mt-5 max-w-[520px] text-base font-medium text-white/90 sm:text-lg">Find free food, parties, shows, and UNLV events — all in one place.</p>
+            <p className="mb-4 inline-flex rounded-full bg-[var(--red)] px-3 py-1 text-xs font-extrabold uppercase tracking-widest">UNLV · Tonight</p>
+            <h1 className="hero-title text-[clamp(3.2rem,9vw,6.8rem)]">What&apos;s happening at UNLV tonight?</h1>
+            <p className="mt-5 max-w-[520px] text-base font-medium text-white/90 sm:text-lg">Every club event, meeting, and free-food drop on campus — in one place, without digging through the Involvement Center.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <button onClick={()=>scrollToId("tonight")} className="inline-flex min-h-[48px] items-center rounded-full border-2 border-[#0A0A0F] bg-[var(--red)] px-6 py-3 text-sm font-extrabold text-white shadow-[0_10px_25px_rgba(0,0,0,0.35)]">Explore Tonight</button>
               <button onClick={()=>scrollToId("calendar")} className="inline-flex min-h-[48px] items-center rounded-full border-2 border-white bg-white/15 px-6 py-3 text-sm font-extrabold text-white shadow-[0_10px_25px_rgba(0,0,0,0.35)] backdrop-blur-sm">View Calendar</button>
@@ -154,8 +155,8 @@ export default function App(){
           <form onSubmit={e=>{e.preventDefault();scrollToId("tonight");}} className="relative z-20 mt-8 flex max-w-4xl flex-col gap-2 rounded-[1.75rem] border-2 border-[#0A0A0F] bg-[#FAFAFA] p-2 text-[var(--ink)] shadow-[0_28px_60px_rgba(0,0,0,.55)] sm:flex-row sm:items-center sm:rounded-full" aria-label="Search events">
             <label className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2">
               <Search className="h-5 w-5 shrink-0 text-[var(--red)]" />
-              <span className="sr-only">Search events</span>
-              <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search events, places, or tags…" className="w-full min-w-0 bg-transparent text-sm font-semibold outline-none placeholder:text-zinc-500" />
+              <span className="sr-only">Search club events</span>
+              <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search clubs, events, or places on campus…" className="w-full min-w-0 bg-transparent text-sm font-semibold outline-none placeholder:text-zinc-500" />
             </label>
             <button type="submit" className="rounded-full border-2 border-[#0A0A0F] bg-[var(--ink)] px-5 py-3 text-sm font-bold text-white">Search</button>
           </form>
@@ -164,10 +165,10 @@ export default function App(){
         <section aria-label="Trending tonight" className="relative z-10 -mt-10 bg-[#0A0A0F] text-white shadow-[0_20px_45px_rgba(0,0,0,.45)]">
           <div className="mx-auto max-w-7xl px-4 pb-5 pt-10 sm:px-6 lg:px-8">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-              <p className="shrink-0 text-xs font-black uppercase tracking-[0.22em] text-[var(--red)]">Trending Tonight</p>
+              <p className="shrink-0 text-xs font-black uppercase tracking-[0.22em] text-[var(--red)]">On Campus Tonight</p>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-white/95">
                 {loading&&<span className="text-white/80">Loading tonight&apos;s events…</span>}
-                {!loading&&trending.length===0&&<span className="text-white/80">No events listed tonight yet — check the calendar for what&apos;s coming up.</span>}
+                {!loading&&trending.length===0&&<span className="text-white/80">No club events listed tonight yet — check the calendar for what&apos;s coming up.</span>}
                 {trending.map((e,i)=>(
                   <span key={e.id} className="flex items-center gap-3">
                     {i>0&&<span aria-hidden="true" className="text-white/40">•</span>}
@@ -178,7 +179,7 @@ export default function App(){
               <div className="flex shrink-0 flex-wrap gap-x-3 text-sm font-bold">
                 <span>{stats.total} Events Tonight</span><span className="text-white/30">|</span>
                 <span>{stats.free} Free</span><span className="text-white/30">|</span>
-                <span>{stats.unlv} Near UNLV</span>
+                <span>{stats.freeFood} With Free Food</span>
               </div>
             </div>
           </div>
@@ -193,7 +194,7 @@ export default function App(){
               <p className="text-sm font-extrabold uppercase tracking-widest text-[var(--red)]">Start here</p>
               <h2 className="font-display text-5xl leading-none sm:text-6xl">Tonight&apos;s Picks</h2>
             </div>
-            <p className="max-w-sm text-sm leading-6 text-[var(--muted)]">Tap a heart to save a pick on this device. Use the bubbles to narrow the night.</p>
+            <p className="max-w-sm text-sm leading-6 text-[var(--muted)]">Club events from across campus. Tap a heart to save a pick, use the bubbles to narrow the night.</p>
           </div>
 
           <div className="relative mt-7">
@@ -236,14 +237,14 @@ export default function App(){
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map(e=>{
               const saved=savedIds.includes(e.id);
-              const kind=e.has_free_food?"food":/party|dj|club/i.test(e.event_type??"")?"party":"show";
+              const kind=e.has_free_food?"food":/social|party|mixer/i.test(e.event_type??"")?"social":"club";
               return (
                 <article key={e.id} className="overflow-hidden rounded-3xl border border-[var(--line)] bg-white shadow-[0_18px_45px_rgba(10,10,15,.10)]">
-                  <button onClick={()=>setOpenEvent(e)} className={`flex h-40 w-full items-end justify-between p-4 text-left text-white sm:h-44 ${kind==="food"?"bg-gradient-to-br from-[#FF1E1E] to-[#7A0A0A]":kind==="party"?"bg-gradient-to-br from-[#2A0A4A] to-[#FF1E1E]":"bg-gradient-to-br from-[#0A0A0F] to-[#3B3B4D]"}`}>
+                  <button onClick={()=>setOpenEvent(e)} className={`flex h-40 w-full items-end justify-between p-4 text-left text-white sm:h-44 ${kind==="food"?"bg-gradient-to-br from-[#FF1E1E] to-[#7A0A0A]":kind==="social"?"bg-gradient-to-br from-[#2A0A4A] to-[#FF1E1E]":"bg-gradient-to-br from-[#0A0A0F] to-[#3B3B4D]"}`}>
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20">
-                      {kind==="food"?<UtensilsCrossed className="h-6 w-6"/>:kind==="party"?<Music className="h-6 w-6"/>:<Ticket className="h-6 w-6"/>}
+                      {kind==="food"?<UtensilsCrossed className="h-6 w-6"/>:kind==="social"?<Music className="h-6 w-6"/>:<Ticket className="h-6 w-6"/>}
                     </span>
-                    <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[var(--ink)]">{e.has_free_food?"Free Food":e.event_type??"Event"}</span>
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[var(--ink)]">{e.has_free_food?"Free Food":e.event_type??"Club Event"}</span>
                   </button>
                   <div className="p-5">
                     <div className="flex items-start justify-between gap-3">
@@ -255,7 +256,7 @@ export default function App(){
                     <p className="mt-4 flex items-center gap-2 text-sm font-semibold"><Clock className="h-4 w-4 text-[var(--red)]"/>{fmtTime(e.start_time)}{e.runtime?` · ${e.runtime}`:""}</p>
                     {e.venue_name&&<p className="mt-1 flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4 text-[var(--red)]"/>{e.venue_name}</p>}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {[e.cost,e.sub_market,e.audience_type,e.food_type].filter(Boolean).map(t=>(
+                      {[e.cost,e.sub_market,e.audience_type,e.food_type,isDropIn(e)?"Drop-In":null].filter(Boolean).map(t=>(
                         <span key={t as string} className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold">{t}</span>
                       ))}
                     </div>
@@ -275,7 +276,7 @@ export default function App(){
               {events.length===0?(
                 <>
                   <p className="text-lg font-extrabold">No events listed yet</p>
-                  <p className="mt-2 text-sm font-semibold text-[var(--muted)]">Check back soon — new free food, parties, and UNLV events are added regularly.</p>
+                  <p className="mt-2 text-sm font-semibold text-[var(--muted)]">Check back soon — new club events and free-food drops are added regularly.</p>
                 </>
               ):(
                 <>
@@ -311,7 +312,7 @@ export default function App(){
             <article className="rounded-3xl border border-[var(--line)] bg-white p-4 shadow-[0_18px_45px_rgba(10,10,15,.08)] sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[var(--red)]"><CalendarDays className="h-4 w-4"/> Calendar</p>
+                  <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[var(--red)]"><CalendarDays className="h-4 w-4"/> Campus Calendar</p>
                   <h2 className="font-display mt-2 text-4xl leading-none sm:text-5xl">{monthLabel}</h2>
                 </div>
                 <div className="flex items-center gap-2">
@@ -359,7 +360,7 @@ export default function App(){
                 <h3 className="font-extrabold">{selectedLabel}</h3>
                 <div className="mt-3 space-y-3">
                   {loading&&<p className="text-sm font-semibold text-[var(--muted)]">Loading events…</p>}
-                  {!loading&&selectedEvents.length===0&&<p className="text-sm font-semibold text-[var(--muted)]">No events listed for this day{moreCount||bubbles.length?" with these filters":""}.</p>}
+                  {!loading&&selectedEvents.length===0&&<p className="text-sm font-semibold text-[var(--muted)]">No club events listed for this day{moreCount||bubbles.length?" with these filters":""}.</p>}
                   {selectedEvents.map(e=>(
                     <button key={e.id} onClick={()=>setOpenEvent(e)} className="flex w-full gap-3 rounded-2xl bg-zinc-50 p-3 text-left">
                       <span className="shrink-0 rounded-xl bg-white px-2 py-1 text-xs font-extrabold text-[var(--red)]">{fmtTime(e.start_time)}</span>
@@ -380,14 +381,14 @@ export default function App(){
             <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
               <div>
                 <h2 className="font-display text-5xl leading-[.9] sm:text-6xl">Never miss free food again</h2>
-                <p className="mt-3 max-w-xl font-medium text-white/90">Get the week&apos;s free food, parties, and UNLV events in one short email.</p>
+                <p className="mt-3 max-w-xl font-medium text-white/90">Get the week&apos;s club events and free-food drops on campus in one short email.</p>
               </div>
               <form onSubmit={submitSignup} className="w-full">
                 <label htmlFor="signup-email" className="text-sm font-bold">Email address</label>
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                   <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-white px-4 py-3 text-[var(--ink)]">
                     <Mail className="h-5 w-5 shrink-0 text-[var(--red)]"/>
-                    <input id="signup-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="w-full min-w-0 bg-transparent text-sm font-semibold outline-none"/>
+                    <input id="signup-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@unlv.nevada.edu" className="w-full min-w-0 bg-transparent text-sm font-semibold outline-none"/>
                   </div>
                   <button type="submit" className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-extrabold text-white">Sign Up</button>
                 </div>
@@ -402,7 +403,7 @@ export default function App(){
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-3 lg:px-8">
           <div>
             <p className="text-2xl font-black">Tonight<span className="text-[var(--red)]">Vegas</span></p>
-            <p className="mt-3 max-w-xs text-sm leading-6 text-zinc-400">Free food, parties, shows, and UNLV events — all in one place.</p>
+            <p className="mt-3 max-w-xs text-sm leading-6 text-zinc-400">UNLV club events and free food — all in one place.</p>
           </div>
           <nav aria-label="Explore">
             <h2 className="text-sm font-extrabold uppercase tracking-widest">Explore</h2>
@@ -415,10 +416,10 @@ export default function App(){
           </nav>
           <div>
             <h2 className="text-sm font-extrabold uppercase tracking-widest">About</h2>
-            <p className="mt-4 text-sm leading-6 text-zinc-400">A front page for what&apos;s happening around Las Vegas and UNLV tonight.</p>
+            <p className="mt-4 text-sm leading-6 text-zinc-400">A front page for what UNLV clubs are doing tonight, pulled into one calendar you can actually use.</p>
           </div>
         </div>
-        <div className="border-t border-white/10 py-5 text-center text-xs text-zinc-500">© 2026 TonightVegas</div>
+        <div className="border-t border-white/10 py-5 text-center text-xs text-zinc-500">© 2026 TonightVegas · Not affiliated with UNLV</div>
       </footer>
 
       {openEvent&&(
@@ -433,6 +434,7 @@ export default function App(){
               {openEvent.venue_name&&<p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-[var(--red)]"/>{openEvent.venue_name}{openEvent.sub_market?` · ${openEvent.sub_market}`:""}</p>}
               <div className="flex flex-wrap gap-2 pt-2">
                 {openEvent.has_free_food&&<span className="rounded-full bg-[var(--red)] px-2.5 py-1 text-xs font-bold text-white">Free Food</span>}
+                {isDropIn(openEvent)&&<span className="rounded-full bg-[var(--ink)] px-2.5 py-1 text-xs font-bold text-white">Drop-In</span>}
                 {[openEvent.cost,openEvent.event_type,openEvent.audience_type,openEvent.food_type,openEvent.registration_requirement].filter(Boolean).map(t=>(
                   <span key={t as string} className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold">{t}</span>
                 ))}
@@ -445,7 +447,7 @@ export default function App(){
                 {savedIds.includes(openEvent.id)?"Saved ♥":"Save pick"}
               </button>
               {openEvent.source_url&&(
-                <a href={openEvent.source_url} target="_blank" rel="noreferrer" className="rounded-full border-2 border-[#0A0A0F] bg-[var(--red)] px-5 py-2.5 text-sm font-extrabold text-white">View Source / RSVP</a>
+                <a href={openEvent.source_url} target="_blank" rel="noreferrer" className="rounded-full border-2 border-[#0A0A0F] bg-[var(--red)] px-5 py-2.5 text-sm font-extrabold text-white">View on Involvement Center</a>
               )}
             </div>
           </div>
