@@ -16,21 +16,6 @@ type DbEvent = {
   is_weekend: boolean | null; is_evening: boolean | null;
 };
 
-function fakeEvent(id: string, title: string, dayOffset: number, hour: number, venue: string, type: string, freeFood: boolean, cost: string, area: string): DbEvent {
-  const d = new Date(); d.setDate(d.getDate() + dayOffset); d.setHours(hour, 0, 0, 0);
-  return { id, title, start_time: d.toISOString(), runtime: null, venue_name: venue, sub_market: area, has_free_food: freeFood, source_url: null, cost, contact_phone: null, contact_email: null, registration_requirement: "No RSVP", event_type: type, food_type: freeFood ? "Pizza" : null, audience_type: area === "UNLV" ? "Students" : "All Ages", is_weekend: [0,6].includes(d.getDay()), is_evening: hour >= 17 };
-}
-const FAKE_EVENTS: DbEvent[] = [
-  fakeEvent("taco","Free Taco Night on Campus",0,18,"UNLV Student Union","Party",true,"Free","UNLV"),
-  fakeEvent("rooftop","Rooftop Sunset Party",0,20,"Downtown Rooftop","Party",false,"$20","Downtown"),
-  fakeEvent("cirque","Neon Cirque Preview",0,19,"Strip Theatre","Show",false,"$35","Strip"),
-  fakeEvent("pizza","Free Pizza & Study Break",1,17,"UNLV Library Lawn","Social",true,"Free","UNLV"),
-  fakeEvent("dj","DJ Night: Downtown Beats",2,21,"Fremont East","Party",false,"Free","Fremont"),
-  fakeEvent("comedy","Late Night Comedy Showcase",2,20,"Arts District","Show",false,"Free","Arts District"),
-  fakeEvent("market","UNLV Winter Market",3,16,"Student Union","Market",false,"Free","UNLV"),
-  fakeEvent("movie","Free Movie Night Under the Stars",4,19,"Downtown","Show",false,"Free","Downtown"),
-];
-
 const BUBBLES = ["Free Food","Free Entry","Tonight","This Weekend","Evening","UNLV"];
 const MORE_GROUPS = [
   ["event_type","Event Type"],["sub_market","Area"],["audience_type","Audience"],
@@ -56,8 +41,8 @@ function isFree(e:DbEvent){ return /free|^\$?0(\.00)?$/i.test((e.cost??"").trim(
 
 export default function App(){
   const [query,setQuery]=useState("");
-  const [events,setEvents]=useState<DbEvent[]>(FAKE_EVENTS);
-  const [usingReal,setUsingReal]=useState(false);
+  const [events,setEvents]=useState<DbEvent[]>([]);
+  const [loading,setLoading]=useState(true);
   const [bubbles,setBubbles]=useState<string[]>([]);
   const [more,setMore]=useState<Record<MoreKey,string[]>>(emptyMore());
   const [moreOpen,setMoreOpen]=useState(false);
@@ -72,10 +57,10 @@ export default function App(){
   useEffect(()=>{ localStorage.setItem("tv-saved",JSON.stringify(savedIds)); },[savedIds]);
 
   useEffect(()=>{
-    if(!supabase) return;
+    if(!supabase){ setLoading(false); return; }
     supabase.from("events").select("*").gte("start_time",new Date(Date.now()-6*60*60*1000).toISOString())
       .order("start_time",{ascending:true}).limit(300)
-      .then(({data,error})=>{ if(!error&&data&&data.length){ setEvents(data as DbEvent[]); setUsingReal(true); } });
+      .then(({data,error})=>{ if(!error&&data){ setEvents(data as DbEvent[]); } setLoading(false); });
   },[]);
 
   const filtered=useMemo(()=>{
@@ -107,12 +92,12 @@ export default function App(){
 
   const todayKey=vegasKey(new Date().toISOString());
   const tonightEvents=events.filter(e=>e.start_time&&vegasKey(e.start_time)===todayKey);
-  const stats=usingReal?{
+  const stats={
     total:tonightEvents.length,
     free:tonightEvents.filter(isFree).length,
     unlv:tonightEvents.filter(e=>/unlv|student/i.test(`${e.sub_market??""} ${e.venue_name??""}`)).length,
-  }:{total:24,free:12,unlv:8};
-  const trending=(usingReal?tonightEvents:events).slice(0,4);
+  };
+  const trending=tonightEvents.slice(0,4);
 
   const eventsByDay=useMemo(()=>{
     const map=new Map<string,DbEvent[]>();
@@ -181,6 +166,8 @@ export default function App(){
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
               <p className="shrink-0 text-xs font-black uppercase tracking-[0.22em] text-[var(--red)]">Trending Tonight</p>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-white/95">
+                {loading&&<span className="text-white/80">Loading tonight&apos;s events…</span>}
+                {!loading&&trending.length===0&&<span className="text-white/80">No events listed tonight yet — check the calendar for what&apos;s coming up.</span>}
                 {trending.map((e,i)=>(
                   <span key={e.id} className="flex items-center gap-3">
                     {i>0&&<span aria-hidden="true" className="text-white/40">•</span>}
@@ -241,7 +228,7 @@ export default function App(){
               </div>
             )}
             <p className="mt-3 text-sm font-semibold text-[var(--muted)]" aria-live="polite">
-              Showing {filtered.length} {filtered.length===1?"event":"events"}
+              {loading?"Loading events…":<>Showing {filtered.length} {filtered.length===1?"event":"events"}</>}
               {(bubbles.length>0||moreCount>0)&&<> · <button onClick={clearAll} className="font-bold text-[var(--red)] underline underline-offset-2">Clear filters</button></>}
             </p>
           </div>
@@ -277,10 +264,25 @@ export default function App(){
               );
             })}
           </div>
-          {filtered.length===0&&(
+
+          {loading&&(
             <div className="mt-8 rounded-2xl bg-zinc-50 px-4 py-8 text-center">
-              <p className="font-semibold">No picks match those filters.</p>
-              <button onClick={clearAll} className="mt-3 font-bold text-[var(--red)] underline underline-offset-2">Show everything</button>
+              <p className="font-semibold">Loading events…</p>
+            </div>
+          )}
+          {!loading&&filtered.length===0&&(
+            <div className="mt-8 rounded-2xl bg-zinc-50 px-4 py-8 text-center">
+              {events.length===0?(
+                <>
+                  <p className="text-lg font-extrabold">No events listed yet</p>
+                  <p className="mt-2 text-sm font-semibold text-[var(--muted)]">Check back soon — new free food, parties, and UNLV events are added regularly.</p>
+                </>
+              ):(
+                <>
+                  <p className="font-semibold">No events match those filters.</p>
+                  <button onClick={clearAll} className="mt-3 font-bold text-[var(--red)] underline underline-offset-2">Show everything</button>
+                </>
+              )}
             </div>
           )}
         </section>
@@ -334,13 +336,11 @@ export default function App(){
                       aria-label={`${monthLabel} ${day}, ${dayEvents.length} events`}
                       className={`min-h-[64px] cursor-pointer rounded-xl border p-1.5 text-left transition sm:min-h-[96px] ${isSel?"border-[var(--red)] ring-2 ring-[var(--red)]/30":"border-zinc-100 hover:border-zinc-300"}`}>
                       <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-sm font-bold ${isToday?"bg-[var(--red)] text-white":""}`}>{day}</span>
-                      {/* Phone: dots */}
                       <div className="mt-1 flex flex-wrap gap-1 px-0.5 sm:hidden">
                         {dayEvents.slice(0,4).map(e=>(
                           <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${e.has_free_food?"bg-[var(--red)]":"bg-[var(--ink)]"}`} />
                         ))}
                       </div>
-                      {/* Desktop: simple notes */}
                       <div className="mt-1 hidden space-y-1 sm:block">
                         {dayEvents.slice(0,3).map(e=>(
                           <button key={e.id} onClick={ev=>{ev.stopPropagation();setSelectedKey(k);setOpenEvent(e);}}
@@ -358,7 +358,8 @@ export default function App(){
               <div className="mt-6 border-t pt-5">
                 <h3 className="font-extrabold">{selectedLabel}</h3>
                 <div className="mt-3 space-y-3">
-                  {selectedEvents.length===0&&<p className="text-sm font-semibold text-[var(--muted)]">No listed events for this day{moreCount||bubbles.length?" with these filters":""}.</p>}
+                  {loading&&<p className="text-sm font-semibold text-[var(--muted)]">Loading events…</p>}
+                  {!loading&&selectedEvents.length===0&&<p className="text-sm font-semibold text-[var(--muted)]">No events listed for this day{moreCount||bubbles.length?" with these filters":""}.</p>}
                   {selectedEvents.map(e=>(
                     <button key={e.id} onClick={()=>setOpenEvent(e)} className="flex w-full gap-3 rounded-2xl bg-zinc-50 p-3 text-left">
                       <span className="shrink-0 rounded-xl bg-white px-2 py-1 text-xs font-extrabold text-[var(--red)]">{fmtTime(e.start_time)}</span>
@@ -430,14 +431,12 @@ export default function App(){
             <div className="mt-4 space-y-2 text-sm font-semibold">
               <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-[var(--red)]"/>{fmtTime(openEvent.start_time)}{openEvent.runtime?` · ${openEvent.runtime}`:""}</p>
               {openEvent.venue_name&&<p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-[var(--red)]"/>{openEvent.venue_name}{openEvent.sub_market?` · ${openEvent.sub_market}`:""}</p>}
-              {[openEvent.cost,openEvent.event_type,openEvent.audience_type,openEvent.food_type,openEvent.registration_requirement].filter(Boolean).length>0&&(
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {openEvent.has_free_food&&<span className="rounded-full bg-[var(--red)] px-2.5 py-1 text-xs font-bold text-white">Free Food</span>}
-                  {[openEvent.cost,openEvent.event_type,openEvent.audience_type,openEvent.food_type,openEvent.registration_requirement].filter(Boolean).map(t=>(
-                    <span key={t as string} className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold">{t}</span>
-                  ))}
-                </div>
-              )}
+              <div className="flex flex-wrap gap-2 pt-2">
+                {openEvent.has_free_food&&<span className="rounded-full bg-[var(--red)] px-2.5 py-1 text-xs font-bold text-white">Free Food</span>}
+                {[openEvent.cost,openEvent.event_type,openEvent.audience_type,openEvent.food_type,openEvent.registration_requirement].filter(Boolean).map(t=>(
+                  <span key={t as string} className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold">{t}</span>
+                ))}
+              </div>
               {openEvent.contact_email&&<p className="pt-2 text-zinc-600">{openEvent.contact_email}</p>}
               {openEvent.contact_phone&&<p className="text-zinc-600">{openEvent.contact_phone}</p>}
             </div>
