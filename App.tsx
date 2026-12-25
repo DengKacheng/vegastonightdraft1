@@ -178,11 +178,11 @@ export default function App() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/30" />
         <div className="relative mx-auto max-w-6xl px-5 pb-32 pt-12 sm:pb-36">
           <p className="font-black tracking-[0.35em]">TONIGHT<span className="text-[#ff3355]">VEGAS</span></p>
-<h1 className="mt-8 max-w-4xl text-5xl font-black uppercase leading-[0.95] drop-shadow-lg sm:text-7xl">
-  Your people<br />
-  are already<br />
-  meeting. <span className="text-[#ff3355]">Find them.</span>
-</h1>
+          <h1 className="mt-8 max-w-4xl text-5xl font-black uppercase leading-[0.95] drop-shadow-lg sm:text-7xl">
+            Your people<br />
+            are already<br />
+            meeting. <span className="text-[#ff3355]">Find them.</span>
+          </h1>
           <p className="mt-6 max-w-xl rounded-xl bg-black/45 p-4 text-lg font-semibold backdrop-blur-sm">
             Free food, club meetings, workshops, and campus events in one place.
           </p>
@@ -278,7 +278,7 @@ export default function App() {
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-black">{fmtDay(start)} · {fmtTime(start)}{e.runtime ? ` · ${e.runtime}` : ""}</p>
                       <button aria-label="Save event" onClick={(ev) => { ev.stopPropagation(); toggleSaved(e.id); }}
-                        className="text-2xl leading-none">{saved.includes(e.id) ? "♥" : "♡"}</button>
+                        className="text-2xl leading-none">{saved.includes(e.id) ? "♥️" : "♡"}</button>
                     </div>
                     <h4 className="mt-3 text-2xl font-black leading-tight">{e.title}</h4>
                     {e.organizer && <p className={`mt-1 font-bold ${e.has_free_food ? "text-white/80" : "text-zinc-500"}`}>{e.organizer}</p>}
@@ -334,25 +334,26 @@ export default function App() {
         </div>
       </section>
 
-    <footer className="border-t border-white/10 bg-black px-6 py-8">
-  <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-    <img
-      src="/sdt-logo.jpg"
-      alt="SDT logo"
-      className="h-12 w-12 shrink-0 rounded-full object-cover"
-    />
-    <div>
-      <p className="border-t border-white/10 bg-black px-6 py-8">
-        TonightVegas · UNLV events, gathered in one place.
-      </p>
-      <p className="border-t border-white/10 bg-black px-6 py-8">
-        Built by SDT (Shaker Tinkering &amp; Design), a UNLV student
-        organization. Not an official UNLV service. Event details can
-        change, check the source listing before you go.
-      </p>
-    </div>
-  </div>
-</footer>
+      {/* FOOTER */}
+      <footer className="border-t border-zinc-200 bg-white px-6 py-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+          <img
+            src="/std-logo.jpg"
+            alt="SDT logo"
+            className="h-12 w-12 shrink-0 rounded-full object-cover"
+          />
+          <div>
+            <p className="text-sm font-semibold text-zinc-950">
+              TonightVegas · UNLV events, gathered in one place.
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">
+              Built by SDT (Shaker Tinkering &amp; Design), a UNLV student
+              organization. Not an official UNLV service. Event details can
+              change, check the source listing before you go.
+            </p>
+          </div>
+        </div>
+      </footer>
 
       {/* POPUP */}
       {openEvent && (
@@ -381,7 +382,7 @@ export default function App() {
                 className="rounded-full bg-zinc-950 px-6 py-3 font-black text-white">Add to Calendar</a>
               <button onClick={() => toggleSaved(openEvent.id)}
                 className="rounded-full px-6 py-3 font-black ring-2 ring-zinc-950">
-                {saved.includes(openEvent.id) ? "♥ Saved" : "♡ Save"}
+                {saved.includes(openEvent.id) ? "♥️ Saved" : "♡ Save"}
               </button>
             </div>
           </div>
