@@ -337,7 +337,7 @@ export default function App() {
     <footer className="border-t border-white/10 px-6 py-8">
   <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
     <img
-      src="/sdt-logo.png"
+      src="/sdt-logo.jpg"
       alt="SDT logo"
       className="h-12 w-12 shrink-0 rounded-full object-cover"
     />
