@@ -103,7 +103,20 @@ export default function App() {
     supabase.from("events").select("*").order("start_time", { ascending: true })
       .then(({ data, error }) => {
         if (error) setError("Could not load events. Please try again soon.");
-        else setEvents((data || []) as DbEvent[]);
+        else {
+          const rows = (data || []) as DbEvent[];
+          setEvents(rows);
+          const first = rows.find((e) => endDate(e) > new Date());
+          if (first) {
+            const d = new Date(first.start_time);
+            const now = new Date();
+            const hasThisMonth = rows.some((e) => {
+              const t = new Date(e.start_time);
+              return endDate(e) > now && t.getMonth() === now.getMonth() && t.getFullYear() === now.getFullYear();
+            });
+            if (!hasThisMonth) setCalMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+          }
+        }
         setLoading(false);
       });
   }, []);
@@ -160,33 +173,30 @@ export default function App() {
     <div className="min-h-screen bg-white font-sans text-zinc-950">
       {/* HERO */}
       <header className="relative overflow-hidden bg-[#c8102e] text-white">
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/40" />
-        <div className="absolute right-4 top-5 rotate-3 rounded-xl border-4 border-white bg-[#003da5] px-4 py-2 text-center shadow-xl sm:right-10">
-          <div className="text-[10px] font-bold tracking-[0.3em]">WELCOME TO</div>
-          <div className="text-2xl font-black leading-none">LAS VEGAS</div>
-          <div className="text-[10px] font-bold tracking-[0.3em]">NEVADA</div>
-        </div>
-        <div className="relative mx-auto max-w-6xl px-5 pb-36 pt-14 sm:pb-44">
-          <p className="font-black tracking-[0.35em]">TONIGHT<span className="text-black">VEGAS</span></p>
-          <h1 className="mt-8 max-w-3xl text-6xl font-black uppercase leading-[0.9] sm:text-8xl">
+        <img src="/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[center_35%]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/30" />
+        <div className="relative mx-auto max-w-6xl px-5 pb-32 pt-12 sm:pb-36">
+          <p className="font-black tracking-[0.35em]">TONIGHT<span className="text-[#ff3355]">VEGAS</span></p>
+          <h1 className="mt-8 max-w-3xl text-6xl font-black uppercase leading-[0.9] drop-shadow-lg sm:text-8xl">
             UNLV events,<br />without the<br />scavenger hunt.
           </h1>
           <p className="mt-6 max-w-xl rounded-xl bg-black/45 p-4 text-lg font-semibold backdrop-blur-sm">
             Free food, club meetings, workshops, and campus events in one place.
           </p>
-          <div className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex max-w-3xl flex-col gap-3 sm:flex-row">
             <input value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder="Search events, clubs, places..."
               className="w-full rounded-full bg-white px-6 py-4 font-semibold text-zinc-950 outline-none ring-black focus:ring-4" />
-            <a href="#picks" className="shrink-0 rounded-full bg-black px-7 py-4 text-center font-black text-white">Explore Tonight</a>
-            <a href="#calendar" className="shrink-0 rounded-full bg-white/20 px-7 py-4 text-center font-black text-white ring-2 ring-white/70">View Calendar</a>
+            <a href="#picks" className="shrink-0 rounded-full bg-black px-7 py-4 text-center font-black text-white">Explore Events</a>
+            <a href="#calendar" className="shrink-0 rounded-full bg-white/20 px-7 py-4 text-center font-black text-white ring-2 ring-white/70 backdrop-blur-sm">View Calendar</a>
           </div>
         </div>
-        <div className="absolute bottom-0 left-0 h-24 w-full bg-white [clip-path:polygon(0_100%,100%_0,100%_100%)]" />
+        <div className="absolute bottom-0 left-0 h-20 w-full bg-white [clip-path:polygon(0_100%,100%_0,100%_100%)]" />
       </header>
 
       {/* STATS */}
-      <section className="mx-auto -mt-10 grid max-w-6xl grid-cols-2 gap-3 px-5 relative lg:grid-cols-4">
+      <section className="relative z-10 mx-auto -mt-10 grid max-w-6xl grid-cols-2 gap-3 px-5 lg:grid-cols-4">
         {[
           [`${tonight.length}`, "Events Tonight"],
           [`${upcoming.length}`, "Upcoming Events"],
@@ -203,12 +213,12 @@ export default function App() {
         </button>
       </section>
 
-      {/* TRENDING */}
+      {/* COMING UP */}
       <section className="mt-10 bg-black py-4 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5">
-          <span className="font-black tracking-widest text-[#ff3355]">COMING UP</span>
-          {upcoming.slice(0, 4).map((e) => (
-            <button key={e.id} onClick={() => setOpenEvent(e)} className="font-bold hover:underline">
+          <span className="shrink-0 font-black tracking-widest text-[#ff3355]">COMING UP</span>
+          {upcoming.slice(0, 3).map((e) => (
+            <button key={e.id} onClick={() => setOpenEvent(e)} className="max-w-xs truncate font-bold hover:underline">
               {fmtDay(new Date(e.start_time))} · {e.title}
             </button>
           ))}
@@ -257,12 +267,12 @@ export default function App() {
         {groups.map(([key, dayEvents]) => (
           <section key={key} className="mt-10">
             <h3 className="text-2xl font-black uppercase">{fmtDay(new Date(dayEvents[0].start_time))}</h3>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
               {dayEvents.map((e) => {
                 const start = new Date(e.start_time);
                 return (
                   <article key={e.id} onClick={() => setOpenEvent(e)}
-                    className={`cursor-pointer rounded-3xl p-6 shadow-sm ring-1 transition hover:-translate-y-0.5 hover:shadow-lg ${e.has_free_food ? "bg-[#c8102e] text-white ring-[#c8102e]" : "bg-zinc-50 ring-zinc-200"}`}>
+                    className={`cursor-pointer rounded-3xl p-6 shadow-sm ring-1 transition hover:-translate-y-0.5 hover:shadow-lg ${dayEvents.length === 1 ? "md:col-span-2" : ""} ${e.has_free_food ? "bg-[#c8102e] text-white ring-[#c8102e]" : "bg-zinc-50 ring-zinc-200"}`}>
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-black">{fmtDay(start)} · {fmtTime(start)}{e.runtime ? ` · ${e.runtime}` : ""}</p>
                       <button aria-label="Save event" onClick={(ev) => { ev.stopPropagation(); toggleSaved(e.id); }}
@@ -326,7 +336,7 @@ export default function App() {
 
       {/* POPUP */}
       {openEvent && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/60 p-0 sm:items-center sm:justify-center sm:p-6" onClick={() => setOpenEvent(null)}>
+        <div className="fixed inset-0 z-50 flex items-end bg-black/60 sm:items-center sm:justify-center sm:p-6" onClick={() => setOpenEvent(null)}>
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-7 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <p className="font-black text-[#c8102e]">
