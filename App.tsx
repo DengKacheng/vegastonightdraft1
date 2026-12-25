@@ -173,14 +173,16 @@ export default function App() {
     <div className="min-h-screen bg-white font-sans text-zinc-950">
       {/* HERO */}
       <header className="relative overflow-hidden bg-[#c8102e] text-white">
-        <img src="/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[35%]" />
+        <img src="/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[center_35%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/30" />
         <div className="relative mx-auto max-w-6xl px-5 pb-32 pt-12 sm:pb-36">
           <p className="font-black tracking-[0.35em]">TONIGHT<span className="text-[#ff3355]">VEGAS</span></p>
-          <h1 className="mt-8 max-w-3xl text-6xl font-black uppercase leading-[0.9] drop-shadow-lg sm:text-8xl">
-            UNLV events,<br />without the<br />scavenger hunt.
-          </h1>
+<h1 className="mt-8 max-w-3xl text-6xl font-black uppercase leading-[0.9] drop-shadow-lg sm:text-8xl">
+  Your people<br />
+  are already<br />
+  meeting. <span className="text-[#ff3355]">Find them.</span>
+</h1>
           <p className="mt-6 max-w-xl rounded-xl bg-black/45 p-4 text-lg font-semibold backdrop-blur-sm">
             Free food, club meetings, workshops, and campus events in one place.
           </p>
