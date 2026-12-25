@@ -173,7 +173,7 @@ export default function App() {
     <div className="min-h-screen bg-white font-sans text-zinc-950">
       {/* HERO */}
       <header className="relative overflow-hidden bg-[#c8102e] text-white">
-        <img src="/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[18%_35%]" />
+        <img src="/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[35%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/30" />
         <div className="relative mx-auto max-w-6xl px-5 pb-32 pt-12 sm:pb-36">
