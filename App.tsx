@@ -334,7 +334,25 @@ export default function App() {
         </div>
       </section>
 
-      <footer className="py-8 text-center font-bold text-zinc-500">TonightVegas · UNLV events, gathered in one place.</footer>
+    <footer className="border-t border-white/10 px-6 py-8">
+  <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+    <img
+      src="/sdt-logo.png"
+      alt="SDT logo"
+      className="h-12 w-12 shrink-0 rounded-full object-cover"
+    />
+    <div>
+      <p className="text-sm text-white/80">
+        TonightVegas · UNLV events, gathered in one place.
+      </p>
+      <p className="mt-1 text-xs text-white/50">
+        Built by SDT (Shaker Tinkering &amp; Design), a UNLV student
+        organization. Not an official UNLV service. Event details can
+        change, check the source listing before you go.
+      </p>
+    </div>
+  </div>
+</footer>
 
       {/* POPUP */}
       {openEvent && (
