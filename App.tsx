@@ -31,6 +31,8 @@ const dayKey = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: VEGAS, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 const fmtDay = (d: Date) =>
   new Intl.DateTimeFormat("en-US", { timeZone: VEGAS, weekday: "short", month: "short", day: "numeric" }).format(d);
+const fmtShort = (d: Date) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: VEGAS, month: "short", day: "numeric" }).format(d);
 const fmtTime = (d: Date) =>
   new Intl.DateTimeFormat("en-US", { timeZone: VEGAS, hour: "numeric", minute: "2-digit" }).format(d);
 
@@ -127,6 +129,7 @@ export default function App() {
   );
   const todayKey = dayKey(new Date());
   const tonight = upcoming.filter((e) => dayKey(new Date(e.start_time)) === todayKey);
+  const nextEvent = upcoming[0];
 
   const filtered = upcoming.filter((e) => {
     if (savedOnly && !saved.includes(e.id)) return false;
@@ -200,7 +203,9 @@ export default function App() {
       {/* STATS */}
       <section className="relative z-10 mx-auto -mt-10 grid max-w-6xl grid-cols-2 gap-3 px-5 lg:grid-cols-4">
         {[
-          [`${tonight.length}`, "Events Tonight"],
+          tonight.length
+            ? [`${tonight.length}`, "Events Tonight"]
+            : [nextEvent ? fmtShort(new Date(nextEvent.start_time)) : "—", "Next Event"],
           [`${upcoming.length}`, "Upcoming Events"],
           [`${upcoming.filter((e) => e.has_free_food).length}`, "Free Food Upcoming"],
         ].map(([n, label]) => (
@@ -219,8 +224,9 @@ export default function App() {
       <section className="mt-10 bg-black py-4 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5">
           <span className="shrink-0 font-black tracking-widest text-[#ff3355]">COMING UP</span>
-          {upcoming.slice(0, 3).map((e) => (
-            <button key={e.id} onClick={() => setOpenEvent(e)} className="max-w-xs truncate font-bold hover:underline">
+          {upcoming.slice(0, 3).map((e, i) => (
+            <button key={e.id} onClick={() => setOpenEvent(e)}
+              className={`max-w-xs truncate font-bold hover:underline ${i === 2 ? "hidden xl:block" : ""}`}>
               {fmtDay(new Date(e.start_time))} · {e.title}
             </button>
           ))}
@@ -272,9 +278,10 @@ export default function App() {
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {dayEvents.map((e) => {
                 const start = new Date(e.start_time);
+                const lone = dayEvents.length === 1;
                 return (
                   <article key={e.id} onClick={() => setOpenEvent(e)}
-                    className={`cursor-pointer rounded-3xl p-6 shadow-sm ring-1 transition hover:-translate-y-0.5 hover:shadow-lg ${dayEvents.length === 1 ? "md:col-span-2" : ""} ${e.has_free_food ? "bg-[#c8102e] text-white ring-[#c8102e]" : "bg-zinc-50 ring-zinc-200"}`}>
+                    className={`cursor-pointer rounded-3xl p-6 shadow-sm ring-1 transition hover:-translate-y-0.5 hover:shadow-lg ${lone ? "md:col-span-2" : ""} ${e.has_free_food ? "bg-[#c8102e] text-white ring-[#c8102e]" : "bg-zinc-50 ring-zinc-200"}`}>
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-black">{fmtDay(start)} · {fmtTime(start)}{e.runtime ? ` · ${e.runtime}` : ""}</p>
                       <button aria-label="Save event" onClick={(ev) => { ev.stopPropagation(); toggleSaved(e.id); }}
@@ -282,6 +289,11 @@ export default function App() {
                     </div>
                     <h4 className="mt-3 text-2xl font-black leading-tight">{e.title}</h4>
                     {e.organizer && <p className={`mt-1 font-bold ${e.has_free_food ? "text-white/80" : "text-zinc-500"}`}>{e.organizer}</p>}
+                    {lone && e.description && (
+                      <p className={`mt-3 line-clamp-2 max-w-3xl font-medium ${e.has_free_food ? "text-white/85" : "text-zinc-600"}`}>
+                        {e.description}
+                      </p>
+                    )}
                     <p className="mt-3 font-semibold">📍 {e.venue_name || "UNLV"}</p>
                     <div className="mt-4 flex flex-wrap gap-1.5">
                       {chipsFor(e).map((c) => (
@@ -340,7 +352,7 @@ export default function App() {
           <img
             src="/std-logo.jpg"
             alt="SDT logo"
-            className="h-12 w-12 shrink-0 rounded-full object-cover"
+            className="h-16 w-16 shrink-0 rounded-full object-cover"
           />
           <div>
             <p className="text-sm font-semibold text-zinc-950">
