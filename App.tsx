@@ -178,7 +178,7 @@ export default function App() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/30" />
         <div className="relative mx-auto max-w-6xl px-5 pb-32 pt-12 sm:pb-36">
           <p className="font-black tracking-[0.35em]">TONIGHT<span className="text-[#ff3355]">VEGAS</span></p>
-<h1 className="mt-8 max-w-3xl text-6xl font-black uppercase leading-[0.9] drop-shadow-lg sm:text-8xl">
+<h1 className="mt-8 max-w-4xl text-5xl font-black uppercase leading-[0.95] drop-shadow-lg sm:text-7xl">
   Your people<br />
   are already<br />
   meeting. <span className="text-[#ff3355]">Find them.</span>
